@@ -1,4 +1,4 @@
-import type { NotesBoard } from '@/lib/notesProtocol';
+import { normalizeBoard, type NotesBoard } from '@/lib/notesProtocol';
 
 const STORAGE_KEY = 'notes_saved_v1';
 const MAX_NAME_LEN = 64;
@@ -69,4 +69,27 @@ export const deleteNote = (rawName: string): boolean => {
   delete index[name];
   writeIndex(index);
   return true;
+};
+
+export const exportNotes = (): string => JSON.stringify({ vxhNotes: 1, notes: listSavedNotes() });
+
+/** Dopisuje notatki z pliku, nigdy nie nadpisuje istniejących. Zwraca liczbę dodanych; rzuca, gdy plik jest zły albo brakuje miejsca. */
+export const importNotes = (json: string): number => {
+  const file = JSON.parse(json) as { vxhNotes?: number; notes?: Partial<SavedNote>[] } | null;
+  if (file?.vxhNotes !== 1 || !Array.isArray(file.notes)) throw new Error('bad_file');
+  const index = readIndex();
+  let added = 0;
+  for (const raw of file.notes) {
+    const base = typeof raw?.name === 'string' ? normalizeName(raw.name) : null;
+    if (!base || !raw.board) continue;
+    const board = normalizeBoard(raw.board);
+    board.strokes = board.strokes.filter((s) => Array.isArray(s?.points));
+    if (index[base] && JSON.stringify(index[base].board) === JSON.stringify(board)) continue;
+    let name = base;
+    for (let n = 2; Object.hasOwn(index, name); n += 1) name = `${base.slice(0, MAX_NAME_LEN - 6)} (${n})`;
+    index[name] = { name, board, updatedAt: Number(raw.updatedAt) || Date.now() };
+    added += 1;
+  }
+  writeIndex(index);
+  return added;
 };

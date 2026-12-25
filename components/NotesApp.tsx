@@ -7,6 +7,8 @@ import { APP_DISPLAY_VERSION } from '@/lib/appRelease';
 import { detectDeviceKind, isStandalonePwa } from '@/lib/device';
 import {
   deleteNote,
+  exportNotes,
+  importNotes,
   listSavedNotes,
   loadNote,
   saveNote,
@@ -105,6 +107,10 @@ const MESSAGES = {
     inSessionLoad: 'Odejdź z sesji, żeby wczytać inną notatkę.',
     saveOk: 'Zapisano w przeglądarce.',
     nameRequired: 'Podaj nazwę.',
+    exportAll: 'Pobierz wszystkie do pliku',
+    importFile: 'Wczytaj z pliku',
+    importOk: 'Dodane notatki',
+    importBad: 'Nie udało się wczytać pliku. To nie są notatki albo brakuje miejsca w przeglądarce.',
   },
   en: {
     title: 'Notes',
@@ -153,6 +159,10 @@ const MESSAGES = {
     inSessionLoad: 'Leave the session to load another note.',
     saveOk: 'Saved in browser.',
     nameRequired: 'Enter a name.',
+    exportAll: 'Download all to a file',
+    importFile: 'Load from file',
+    importOk: 'Notes added',
+    importBad: 'Could not load the file. It is not a notes file or the browser is out of space.',
   },
 } as const;
 
@@ -199,6 +209,7 @@ export default function NotesApp() {
   const myIdRef = useRef<string>('');
   const remoteStrokesRef = useRef<Map<string, Stroke>>(new Map());
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const boardWrapRef = useRef<HTMLDivElement>(null);
   const boardFsRef = useRef<HTMLDivElement>(null);
   const drawingRef = useRef<{ stroke: Stroke | null; active: boolean }>({ stroke: null, active: false });
@@ -859,6 +870,32 @@ export default function NotesApp() {
     [applyBoard, t],
   );
 
+  const handleExport = useCallback(() => {
+    const url = URL.createObjectURL(new Blob([exportNotes()], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'notatki-vxh.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }, []);
+
+  const handleImport = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const input = e.target;
+      const file = input.files?.[0];
+      if (!file) return;
+      try {
+        const added = importNotes(await file.text());
+        setSavedNotes(listSavedNotes());
+        setStatusMsg(`${t('importOk')}: ${added}`);
+      } catch {
+        setStatusMsg(t('importBad'));
+      }
+      input.value = '';
+    },
+    [t],
+  );
+
   const handleDelete = useCallback((name: string) => {
     if (deleteNote(name)) setSavedNotes(listSavedNotes());
   }, []);
@@ -1161,7 +1198,18 @@ export default function NotesApp() {
             {t('save')}
           </button>
         </div>
-        {statusMsg ? <p className="notes-app__status">{statusMsg}</p> : null}
+        <div className="notes-app__row">
+          {savedNotes.length > 0 ? (
+            <button type="button" className="notes-app__tool-btn" onClick={handleExport}>
+              {t('exportAll')}
+            </button>
+          ) : null}
+          <button type="button" className="notes-app__tool-btn" onClick={() => importInputRef.current?.click()}>
+            {t('importFile')}
+          </button>
+          <input ref={importInputRef} type="file" accept="application/json,.json" onChange={handleImport} hidden />
+        </div>
+        {statusMsg ? <p className="notes-app__status" role="status">{statusMsg}</p> : null}
         {savedNotes.length === 0 ? (
           <p className="notes-app__muted">{lang === 'pl' ? 'Brak zapisanych notatek.' : 'No saved notes yet.'}</p>
         ) : (

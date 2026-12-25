@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import type { StickyCard } from '@/lib/notesProtocol';
+import { sanitizeCardHtml } from '@/lib/sanitizeCardHtml';
 
 type Props = {
   card: StickyCard;
@@ -43,7 +44,8 @@ export default function NotesStickyCard({
   useEffect(() => {
     const el = editorRef.current;
     if (!el || focusedRef.current) return;
-    if (el.innerHTML !== card.html) el.innerHTML = card.html;
+    const html = sanitizeCardHtml(card.html);
+    if (el.innerHTML !== html) el.innerHTML = html;
   }, [card.html, card.id]);
 
   const onInput = () => {

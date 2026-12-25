@@ -136,7 +136,7 @@ export default function NotesBoardImage({ image, tool, onUpdate, onDelete }: Pro
         </button>
       </div>
       <div className="notes-app__image-body">
-        <img src={image.src} alt="" draggable={false} style={clipStyle} />
+        <img src={image.src.startsWith('data:image/') ? image.src : undefined} alt="" draggable={false} style={clipStyle} />
       </div>
       {tool !== 'draw' ? (
         <div
