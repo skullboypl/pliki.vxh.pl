@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
 import { Ubuntu } from 'next/font/google';import AppUpdateCheck from '@/components/AppUpdateCheck';
-import BetaLink from '@/components/BetaLink';
 import DevAppTabs from '@/components/DevAppTabs';
 import DevBanner from '@/components/DevBanner';
 import LegacyPwaCleanup from '@/components/LegacyPwaCleanup';
@@ -74,7 +73,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {!obsBare ? <AppUpdateCheck /> : null}
         {!obsBare ? <PwaUpdateManager /> : null}
         {children}
-        {!obsBare ? <BetaLink /> : null}
       </body>
     </html>
   );
